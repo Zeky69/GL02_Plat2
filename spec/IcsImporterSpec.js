@@ -162,6 +162,13 @@ describe("SPEC_7 - Import du calendrier iCalendar d'un intervenant libéral", fu
             const texte = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//FR\r\nEND:VCALENDAR';
             expect(() => this.imp.analyserIcs(texte, '2026-11-02', '2026-11-08')).toThrowError(/Aucun evenement VEVENT/);
         });
+
+        it("décode les échappements iCalendar en une seule passe (unescapeText)", function () {
+            const VEvent = require('../src/ics/VEvent.js');
+            expect(VEvent.unescapeText('a\\nb\\Nc\\;d\\,e\\\\f')).toBe('a\nb\nc;d,e\\f');
+            expect(VEvent.unescapeText('a\\\\nb')).toBe('a\\nb');
+            expect(VEvent.unescapeText('a\\\\;b')).toBe('a\\;b');
+        });
     });
 
     describe("intégration dans le planning et conflits", function () {

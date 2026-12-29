@@ -17,11 +17,10 @@ var VEvent = function() {
 
 VEvent.unescapeText = function(text) {
     if (!text) return text;
-    return text
-        .replace(/\\[nN]/g, '\n')
-        .replace(/\\;/g, ';')
-        .replace(/\\,/g, ',')
-        .replace(/\\\\/g, '\\');
+    return text.replace(/\\([nN;,\\])/g, function(_, ch) {
+        if (ch === 'n' || ch === 'N') return '\n';
+        return ch;
+    });
 };
 
 VEvent.escapeText = function(text) {
