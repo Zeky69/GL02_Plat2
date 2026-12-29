@@ -169,6 +169,19 @@ describe("SPEC_7 - Import du calendrier iCalendar d'un intervenant libéral", fu
             expect(VEvent.unescapeText('a\\\\nb')).toBe('a\\nb');
             expect(VEvent.unescapeText('a\\\\;b')).toBe('a\\;b');
         });
+
+        it("gère les paramètres entre guillemets et la RFC 6868 dans tokenize", function () {
+            const IcsParser = require('../src/ics/IcsParser.js');
+            const parser = new IcsParser(false, false);
+            const tokens = parser.tokenize(
+                'DTSTART;TZID="Europe/Paris";X-NOTE="a:b;c^n^' + "'d^'^^" + '":20261105T090000'
+            );
+            expect(tokens.length).toBe(1);
+            expect(tokens[0].name).toBe('DTSTART');
+            expect(tokens[0].params.TZID).toBe('Europe/Paris');
+            expect(tokens[0].params['X-NOTE']).toBe('a:b;c\n"d"^');
+            expect(tokens[0].value).toBe('20261105T090000');
+        });
     });
 
     describe("intégration dans le planning et conflits", function () {

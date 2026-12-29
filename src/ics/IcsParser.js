@@ -26,7 +26,16 @@ IcsParser.prototype.tokenize = function(data) {
             return { name: line, params: {}, value: null };
         }
 
-        var id = line.indexOf(':');
+        var id = -1;
+        var inQuotes = false;
+        for (var c = 0; c < line.length; c++) {
+            if (line[c] === '"') {
+                inQuotes = !inQuotes;
+            } else if (line[c] === ':' && !inQuotes) {
+                id = c;
+                break;
+            }
+        }
         if (id === -1) {
             return { name: 'INVALID', params: {}, value: line };
         }
@@ -34,7 +43,19 @@ IcsParser.prototype.tokenize = function(data) {
         var key = line.slice(0, id);
         var value = line.slice(id + 1);
 
-        var parts = key.split(';');
+        var parts = [];
+        var start = 0;
+        inQuotes = false;
+        for (var j = 0; j < key.length; j++) {
+            if (key[j] === '"') {
+                inQuotes = !inQuotes;
+            } else if (key[j] === ';' && !inQuotes) {
+                parts.push(key.slice(start, j));
+                start = j + 1;
+            }
+        }
+        parts.push(key.slice(start));
+
         var name = parts[0];
         var params = {};
         for (var i = 1; i < parts.length; i++) {
@@ -42,6 +63,14 @@ IcsParser.prototype.tokenize = function(data) {
             if (eqIdx !== -1) {
                 var pKey = parts[i].slice(0, eqIdx);
                 var pVal = parts[i].slice(eqIdx + 1);
+                if (pVal.length >= 2 && pVal[0] === '"' && pVal[pVal.length - 1] === '"') {
+                    pVal = pVal.slice(1, -1);
+                }
+                pVal = pVal.replace(/\^([n'^])/g, function(_, ch) {
+                    if (ch === 'n') return '\n';
+                    if (ch === "'") return '"';
+                    return '^';
+                });
                 params[pKey] = pVal;
             }
         }
