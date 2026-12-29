@@ -16,6 +16,16 @@ function adom(...args) {
     }
 }
 
+function adomInput(entree, ...args) {
+    try {
+        const sortie = execFileSync('node', ['adom.js', ...args, '--no-color'],
+            { cwd: RACINE, encoding: 'utf8', input: entree, stdio: ['pipe', 'pipe', 'pipe'] });
+        return { code: 0, sortie: sortie.trim() };
+    } catch (e) {
+        return { code: e.status, sortie: (e.stdout + e.stderr).trim() };
+    }
+}
+
 describe("Exemples d'execution du cahier des charges (SPEC_1, SPEC_2, SPEC_3, SPEC_6)", function () {
 
     it('SPEC_1 : verifier ./data_SujetA', function () {
@@ -84,6 +94,25 @@ describe("Exemples d'execution du cahier des charges (SPEC_1, SPEC_2, SPEC_3, SP
             expect(r.sortie).toBe("Exportation du planning de M. Alberti (semaine 20 de l'annee 2026)...\n"
                 + `Fichier ${sortie} genere avec succes (19 evenements exportes en UTC, 24 creneaux regroupes).`);
             expect(fs.existsSync(sortie)).toBe(true);
+        } finally {
+            fs.rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it('SPEC_6 : exporter-ics demande confirmation avant écrasement', function () {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'adom-'));
+        try {
+            const sortie = path.join(tmp, 'alberti_S20.ics');
+            fs.writeFileSync(sortie, 'ancien');
+
+            const refuse = adomInput('n\n', 'exporter-ics', 'S20_Dom_Alberti.pla', '--annee', '2026', '--semaine', '20', '--sortie', sortie);
+            expect(refuse.code).toBe(0);
+            expect(refuse.sortie).toContain("Exportation annulee : aucun fichier n'a ete modifie.");
+            expect(fs.readFileSync(sortie, 'utf8')).toBe('ancien');
+
+            const accepte = adomInput('o\n', 'exporter-ics', 'S20_Dom_Alberti.pla', '--annee', '2026', '--semaine', '20', '--sortie', sortie);
+            expect(accepte.code).toBe(0);
+            expect(fs.readFileSync(sortie, 'utf8')).toContain('BEGIN:VCALENDAR');
         } finally {
             fs.rmSync(tmp, { recursive: true, force: true });
         }

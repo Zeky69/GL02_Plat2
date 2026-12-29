@@ -8,10 +8,12 @@ const stats = require('../src/traitements/stats.js');
 const RACINE = path.join(__dirname, '..');
 const DONNEES = path.join(RACINE, 'data_SujetA');
 
-function adom(args) {
+function adom(args, entree = null) {
     try {
-        const sortie = execFileSync('node', ['adom.js', ...args, '--no-color'],
-            { cwd: RACINE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        const opts = entree === null
+            ? { cwd: RACINE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+            : { cwd: RACINE, encoding: 'utf8', input: entree, stdio: ['pipe', 'pipe', 'pipe'] };
+        const sortie = execFileSync('node', ['adom.js', ...args, '--no-color'], opts);
         return { code: 0, sortie: sortie.trim() };
     } catch (e) {
         return { code: e.status, sortie: (e.stdout + e.stderr).trim() };
@@ -75,6 +77,20 @@ describe("SPEC_8 - Générer les visualisations du rapport d'activité", functio
         expect(stats.nombreSemainesISO(2026)).toBe(53);
         expect(stats.nombreSemainesISO(2025)).toBe(52);
         expect(stats.nombreSemainesISO(2020)).toBe(53);
+    });
+
+    it('demande confirmation avant d\'écraser un graphique existant', function () {
+        const image = path.join(tmp, 'alberti_s20.svg');
+        fs.writeFileSync(image, 'ancien');
+
+        const refuse = adom(['stats', 'Alberti', '--type', 'intervenants-jour', '--semaine', '20', '--sortie', image], 'n\n');
+        expect(refuse.code).toBe(0);
+        expect(refuse.sortie).toContain("Exportation annulee : aucun fichier n'a ete modifie.");
+        expect(fs.readFileSync(image, 'utf8')).toBe('ancien');
+
+        const accepte = adom(['stats', 'Alberti', '--type', 'intervenants-jour', '--semaine', '20', '--sortie', image], 'o\n');
+        expect(accepte.code).toBe(0);
+        expect(fs.readFileSync(image, 'utf8').startsWith('<svg')).toBe(true);
     });
 
     describe('gestion des erreurs', function () {

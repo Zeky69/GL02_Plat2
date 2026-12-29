@@ -479,7 +479,7 @@ cli.name('adom')
 	.option('--au <AAAA-MM-JJ>', 'Date de fin de la période à exporter', { validator: cli.STRING })
 	.option('--sortie <fichier>', 'Fichier .ics à générer', { validator: cli.STRING, required: true })
 	.option('--dossier <chemin>', 'Dossier où chercher un fichier .pla donné par son seul nom', { validator: cli.STRING, default: DOSSIER_PLANNINGS })
-	.action(({ args, options }) => {
+	.action(async ({ args, options }) => {
 		const parSemaines = options.semaine !== undefined || options.semaines !== undefined;
 		const parDates = options.du !== undefined || options.au !== undefined;
 		if (parSemaines === parDates || (options.semaine !== undefined && options.semaines !== undefined)) {
@@ -525,6 +525,14 @@ cli.name('adom')
 		console.log(`Exportation du planning de ${res.entite} (${periode})...`);
 		res.nonCouvertes.forEach((s) => console.log(`Semaine ${s} : aucun modele .pla ne la couvre, aucune intervention exportee.`.yellow));
 		if (!res.ics) return console.log("Aucun evenement sur la periode : aucun fichier genere.".yellow);
+
+		if (fs.existsSync(options.sortie)) {
+			const confirme = await confirmer(`Le fichier ${options.sortie} existe deja et sera remplace. Confirmer ? (o/n) : `);
+			if (!confirme) {
+				console.log("Exportation annulee : aucun fichier n'a ete modifie.");
+				return;
+			}
+		}
 
 		// Écriture dans un fichier temporaire, puis renommage : un .ics n'est jamais écrit à moitié.
 		const tmp = options.sortie + '.tmp';
@@ -644,6 +652,14 @@ cli.name('adom')
 			const nomsJours = stats.JOURS.map(j => j.charAt(0).toUpperCase() + j.slice(1));
 			console.log(valeurs.map((n, i) => `${nomsJours[i]} : ${n}`).join(' | '));
 			specification = stats.graphiqueIntervenantsJour(nom, semaine, valeurs);
+		}
+
+		if (fs.existsSync(sortie)) {
+			const confirme = await confirmer(`Le fichier ${sortie} existe deja et sera remplace. Confirmer ? (o/n) : `);
+			if (!confirme) {
+				console.log("Exportation annulee : aucun fichier n'a ete modifie.");
+				return;
+			}
 		}
 
 		try {
