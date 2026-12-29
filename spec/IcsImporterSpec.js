@@ -207,6 +207,16 @@ describe("SPEC_7 - Import du calendrier iCalendar d'un intervenant libéral", fu
             expect(prep.semaines[0].grid[18][3].texte).toBe('Indisponible');
         });
 
+        it("passe en Indisponible un SUMMARY contenant un point-virgule échappé", function () {
+            const analyse = this.analyser(['DTSTART:20261105T090000', 'DTEND:20261105T093000', 'SUMMARY:M. Test (12\\, rue A\\; bat B\\, 99117 Tiloint)']);
+            const prep = this.imp.preparerImport(analyse, 'C. Gross', this.modeles);
+            expect(prep.semaines[0].grid[18][3].texte).toBe('Indisponible');
+            const pla = this.imp.grilleVersPla(prep.enTete, prep.semaines[0].grid);
+            const parser = new this.PlaParser('Int', false, false);
+            parser.parse(pla);
+            expect(parser.errorCount).toBe(0);
+        });
+
         it("demande le métier d'un intervenant sans planning existant", function () {
             const analyse = this.analyser(['DTSTART:20261105T090000', 'DTEND:20261105T093000']);
             expect(() => this.imp.preparerImport(analyse, 'M. Champs', this.modeles)).toThrowError(/--metier/);

@@ -43,7 +43,13 @@ VEvent.prototype.isValid = function(isExport) {
 };
 
 VEvent.prototype.toCelluleInt = function() {
-    var regexBenef = /^(M\.|Mme\.|Mme) .+? \(.+\)$/;
+    var lettre = '[A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF]';
+    var mot = lettre + '(?:' + lettre + "|[-'])*";
+    var nom = mot + '(?: ' + mot + ')*';
+    var voie = mot + '(?: (?:' + mot + '|[0-9]+))*';
+    var ville = mot + '(?:[ -]' + mot + ')*';
+    var adresse = '[0-9]{1,4}(?: (?:bis|ter|quater))?,? ' + voie + ', [0-9]{5} ' + ville;
+    var regexBenef = new RegExp('^(?:M\\.|Mme\\.|Mme) ' + nom + ' \\(' + adresse + '\\)$');
     if (this.summary && regexBenef.test(this.summary)) {
         return this.summary;
     }
