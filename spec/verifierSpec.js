@@ -1,0 +1,46 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const RACINE = path.join(__dirname, '..');
+const MODELE = fs.readFileSync(path.join(RACINE, 'data_SujetA/planningDom/S20_Dom_Alberti.pla'));
+
+// Vérifie un fichier temporaire de nom et de contenu donnés.
+function verifier(nom, contenu = MODELE) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'adom-'));
+    try {
+        const fichier = path.join(tmp, nom);
+        fs.writeFileSync(fichier, contenu);
+        try {
+            const sortie = execFileSync('node', ['adom.js', 'verifier', fichier, '--no-color'],
+                { cwd: RACINE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+            return { code: 0, sortie };
+        } catch (e) {
+            return { code: e.status, sortie: e.stdout + e.stderr };
+        }
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+}
+
+describe('verifier : nom de fichier et plage de semaines (ticket 2)', function () {
+    const cas = {
+        'S99_Dom_Alberti.pla': 'plage de semaines invalide (99 a 99)',
+        'S0_Dom_Alberti.pla': 'plage de semaines invalide (0 a 0)',
+        'S30_20_Dom_Alberti.pla': 'plage de semaines invalide (30 a 20)',
+        'Foo_Dom_Alberti.pla': 'nom de fichier non conforme',
+        'S20_Alberti.pla': 'Nom de fichier sans type de vue'
+    };
+    Object.entries(cas).forEach(([nom, message]) => {
+        it(`refuse ${nom}`, function () {
+            const r = verifier(nom);
+            expect(r.sortie).toContain(message);
+            expect(r.code).toBe(1);
+        });
+    });
+
+    it('accepte la semaine 53', function () {
+        expect(verifier('S53_Dom_Alberti.pla').code).toBe(0);
+    });
+});

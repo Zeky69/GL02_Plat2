@@ -11,13 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 const PlaParser = require('../pla/PlaParser.js');
+const { SEMAINE_MAX, lireNomFichier } = require('../pla/grammaire.js');
 
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const NB_CRENEAUX = 48;
-const SEMAINE_MAX = 53; // années de 53 semaines ISO, comme 2026
-
-// S20_Dom_Alberti.pla, S1_19_Int_Gros.pla, S21_52_Int_Gross.pla (section 5.1)
-const NOM_FICHIER = /^S(\d{1,2})(?:_(\d{1,2}))?_(Dom|Int)_(.+)\.pla$/;
 
 // Clé de comparaison d'un nom : "Mme. Val" et "Mme Val" désignent la même personne.
 function cle(nom) {
@@ -49,25 +46,18 @@ function enumerer(elements) {
 // d'erreur, la plage de semaines, le type et le nom sont ajoutés lorsque le
 // nom du fichier permet de les lire.
 function lirePlanning(nomFichier, contenu) {
-    const m = path.basename(nomFichier).match(NOM_FICHIER);
-    if (!m) {
-        return { erreur: 'nom de fichier non conforme (attendu S<n>_Dom_<Nom>.pla, S<a>_<b>_Int_<Nom>.pla...)' };
-    }
-    const debut = Number(m[1]);
-    const fin = m[2] ? Number(m[2]) : debut;
-    if (debut < 1 || fin > SEMAINE_MAX || debut > fin) {
-        return { erreur: `plage de semaines invalide (${debut} a ${fin})` };
-    }
+    const lu = lireNomFichier(nomFichier);
+    if (lu.erreur) return { erreur: lu.erreur };
+    const { debut, fin, type } = lu;
     if (contenu.includes('\uFFFD')) {
-        return { erreur: 'encodage UTF-8 invalide (PLA-08)', debut, fin, type: m[3], nomFichier: m[4] };
+        return { erreur: 'encodage UTF-8 invalide (PLA-08)', debut, fin, type, nomFichier: lu.nom };
     }
 
-    const type = m[3];
     const parser = new PlaParser(type);
     parser.silent = true;
     parser.parse(contenu.replace(/^\uFEFF/, ''));
     if (parser.errorCount > 0 || parser.grid.length !== NB_CRENEAUX) {
-        return { erreur: parser.errors[0] || 'grille incomplete', debut, fin, type: m[3], nomFichier: m[4] };
+        return { erreur: parser.errors[0] || 'grille incomplete', debut, fin, type, nomFichier: lu.nom };
     }
 
     const h = parser.header;

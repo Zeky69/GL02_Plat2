@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { lireNomFichier } = require('./grammaire.js');
 
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
@@ -30,22 +31,13 @@ function heureVersIndice(texte) {
 	}
 }
 
+// type vaut null quand le fichier est inutilisable : "erreur" dit pourquoi.
 function analyserNomFichier(nomFichier) {
-	const base = nomFichier.replace(/\.pla$/i, '');
-	const parties = base.split('_');
-	let type = parties.find(p => p === 'Dom' || p === 'Int');
-	if (!type) {
-		type = null;
+	if (!/_(Dom|Int)[_.]/.test(nomFichier)) {
+		return { type: null, erreur: 'Nom de fichier sans type de vue (Dom ou Int attendu)' };
 	}
-
-	const debut = Number(parties[0].replace(/^S/i, ''));
-	let fin;
-	if (!isNaN(Number(parties[1]))) {
-		fin = Number(parties[1]);
-	} else {
-		fin = debut;
-	}
-
+	const { erreur, type, debut, fin } = lireNomFichier(nomFichier);
+	if (erreur) return { type: null, erreur };
 	return { type, plageSemaines: [debut, fin] };
 }
 

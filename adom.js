@@ -113,10 +113,10 @@ cli.name('adom')
 		for (const chemin of fichiers) {
 			// Chemin affiché relatif au dossier analysé, avec des "/" comme dans le cahier.
 			const affiche = (path.relative(args.chemin, chemin) || path.basename(chemin)).split(path.sep).join('/');
-			const { type, plageSemaines } = analyserNomFichier(path.basename(chemin));
+			const { type, plageSemaines, erreur: erreurNom } = analyserNomFichier(path.basename(chemin));
 
 			if (!type) {
-				console.log(`[ERREUR] ${affiche}  Nom de fichier sans type de vue (Dom ou Int attendu)`.red);
+				console.log(`[ERREUR] ${affiche}  ${erreurNom}`.red);
 				invalides++;
 				continue;
 			}
