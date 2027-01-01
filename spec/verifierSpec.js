@@ -65,3 +65,21 @@ describe('verifier : cellules domicile (ticket 6)', function () {
         });
     });
 });
+
+describe('verifier : encodage UTF-8 et BOM (ticket 7)', function () {
+    const BOM = Buffer.from([0xEF, 0xBB, 0xBF]);
+
+    it('accepte un fichier UTF-8 commençant par un BOM', function () {
+        const r = verifier('S20_Dom_Alberti.pla', Buffer.concat([BOM, MODELE]));
+        expect(r.code).toBe(0);
+        expect(r.sortie).toContain('[OK]');
+    });
+
+    it("signale un octet invalide dans l'adresse de la ligne 1", function () {
+        const contenu = Buffer.from(MODELE);
+        contenu[contenu.indexOf('Pinel')] = 0xE9; // "é" en Latin-1
+        const r = verifier('S20_Dom_Alberti.pla', contenu);
+        expect(r.sortie).toContain('Ligne 1 : Encodage UTF-8 invalide (PLA-08)');
+        expect(r.code).toBe(1);
+    });
+});

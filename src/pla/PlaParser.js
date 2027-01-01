@@ -28,9 +28,16 @@ PlaParser.prototype.tokenize = function(data) {
 };
 
 PlaParser.prototype.parse = function(data) {
-    var lines = this.tokenize(data);
+    // Le BOM UTF-8 éventuel en tête de fichier est ignoré.
+    var lines = this.tokenize(data.replace(/^\uFEFF/, ''));
     if (this.showTokenize) {
         console.log(lines);
+    }
+    // U+FFFD remplace les octets illisibles lors du décodage UTF-8.
+    const illisible = lines.findIndex((line) => line.includes('\uFFFD'));
+    if (illisible !== -1) {
+        this.lineNumber = illisible + 1;
+        return this.errMsg("Encodage UTF-8 invalide (PLA-08)");
     }
     this.enTete(lines);
     this.declarationJours(lines);
