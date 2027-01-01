@@ -118,3 +118,34 @@ describe("Exemples d'execution du cahier des charges (SPEC_1, SPEC_2, SPEC_3, SP
         }
     });
 });
+
+describe('Interface en francais (ticket 5)', function () {
+    const ANGLAIS = /USAGE|COMMANDS|GLOBAL OPTIONS|Display|Unknown|Missing|Invalid|Expected|Too many|required|default|occured/;
+
+    [['--help'], ['help'], ['help', 'afficher'], ['afficher', '--help'], ['modifier', '-h']].forEach((args) => {
+        it(`aide : ${args.join(' ')}`, function () {
+            const r = adom(...args);
+            expect(r.sortie).toContain('UTILISATION');
+            expect(r.sortie).not.toMatch(ANGLAIS);
+            expect(r.code).toBe(0);
+        });
+    });
+
+    const erreurs = [
+        [[], 'aucune commande indiquee'],
+        [['verifer'], 'commande inconnue : verifer. Vouliez-vous dire verifier ?'],
+        [['afficher'], 'Argument obligatoire manquant : <nom>.'],
+        [['afficher', 'Alberti', '--semaine', 'abc'], 'Valeur attendue : un nombre. Valeur recue : "abc".'],
+        [['verifier', 'a', 'b'], "Trop d'arguments pour la commande verifier : 2 recus, 1 attendu(s)."],
+        [['verifier', 'a', '--zzz'], 'Option inconnue : --zzz.']
+    ];
+    erreurs.forEach(([args, message]) => {
+        it(`erreur : ${args.join(' ') || 'aucune commande'}`, function () {
+            const r = adom(...args);
+            expect(r.sortie).toContain(`Erreur : `);
+            expect(r.sortie).toContain(message);
+            expect(r.sortie).not.toMatch(ANGLAIS);
+            expect(r.code).toBe(1);
+        });
+    });
+});

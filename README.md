@@ -260,7 +260,10 @@ Les tests Jasmine (`spec/`) vérifient notamment que les exemples d'exécution d
 ```
 adom.js                 point d'entrée de la CLI
 src/
+  cli/                  interface en ligne de commande
+    francais.js         aide et erreurs en francais
   pla/                  format PlanInfo
+    grammaire.js
     PlaParser.js
     methodeCli.js
   traitements/          traitements sur les plannings
@@ -279,6 +282,8 @@ test_conflits/          jeu de test de l'exemple de conflit du cahier
 ```
 
 - `adom.js` : point d'entrée de la CLI (Caporal), qui lit les options, affiche les résultats et demande les confirmations.
+- `src/cli/francais.js` : aide et messages d'erreur en français, à la place de ceux de Caporal.
+- `src/pla/grammaire.js` : règles partagées sur les noms de fichiers et les cellules.
 - `src/pla/PlaParser.js` : analyseur du format `.pla` (SPEC_1).
 - `src/pla/methodeCli.js` : fonctions communes à `afficher` et `disponibilités` : conversion des horaires, lecture des noms de fichiers, regroupement des créneaux (SPEC_2, SPEC_3).
 - `src/traitements/conflits.js` : chargement des plannings et détection des conflits (SPEC_4).

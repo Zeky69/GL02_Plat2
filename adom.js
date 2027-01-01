@@ -25,6 +25,7 @@ const modifier = require('./src/traitements/modifier.js');
 const IcsExporter = require('./src/ics/IcsExporter.js');
 const IcsImporter = require('./src/ics/IcsImporter.js');
 const stats = require('./src/traitements/stats.js');
+const { aideDemandee, traduireErreur } = require('./src/cli/francais.js');
 
 // Dossier des plannings utilisé par défaut par les commandes modifier, stats
 // et importer-ics.
@@ -678,4 +679,9 @@ const argv = process.argv.slice(2).flatMap(arg => {
 	return [arg];
 });
 
-cli.run(argv);
+const texteAide = aideDemandee(cli, argv);
+if (texteAide !== null) {
+	console.log(texteAide);
+} else {
+	cli.run(argv).catch(e => erreur(traduireErreur(cli, e.message)));
+}
