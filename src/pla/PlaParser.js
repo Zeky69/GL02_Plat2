@@ -1,5 +1,7 @@
 // Analyseur du format .pla (SPEC_1).
 
+const { PRESTATION } = require('./grammaire.js');
+
 var PlaParser = function(type, sTokenize, sParsedSymb) {
     this.type = type;
     this.showTokenize = sTokenize;
@@ -98,12 +100,13 @@ PlaParser.prototype.cellule = function(val) {
     if (val === 'vide') return null;
 
     if (this.type === 'Dom') {
-        const match = val.match(/^([A-Za-zÀ-ÿ-]+)\s*\((.+)\)$/);
-        if (!match) {
+        // Même grammaire que la commande modifier.
+        if (!PRESTATION.test(val)) {
             this.errMsg(`Cellule Dom invalide : "${val}"`);
             return null;
         }
-        return { service: match[1], prestataire: match[2], texte: val };
+        const [, service, prestataire] = val.match(/^(.+?) ?\((.+)\)$/);
+        return { service, prestataire, texte: val };
     } else {
         if (val === 'Indisponible') return { indisponible: true, texte: val };
         const match = val.match(/^(M\.|Mme\.|Mme) (.+?) \((.+)\)$/);

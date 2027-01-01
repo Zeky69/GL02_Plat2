@@ -22,7 +22,25 @@ function lireNomFichier(nomFichier) {
     return { debut, fin, type: m[3], nom: m[4] };
 }
 
+// Grammaire ABNF des cellules (section 5.10.1)
+const LETTRE = '[A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF]';
+const MOT = `${LETTRE}(?:${LETTRE}|[-'])*`;
+const NOM = `${MOT}(?: ${MOT})*`;
+const ORGANISME = `${LETTRE}(?:${LETTRE}|[0-9])*`;
+const IDENTITE = `(?:${ORGANISME}|${LETTRE}\\. ${NOM})`;
+const CIVILITE = '(?:M\\.|Mme\\.|Mme)';
+const VOIE = `${MOT}(?: (?:${MOT}|[0-9]+))*`;
+const VILLE = `${MOT}(?:[ -]${MOT})*`;
+const ADRESSE = `[0-9]{1,4}(?: (?:bis|ter|quater))?, ${VOIE}, [0-9]{5} ${VILLE}`;
+
+// prestation   = service [SP] "(" identite ")"
+const PRESTATION = new RegExp(`^${MOT} ?\\(${IDENTITE}\\)$`);
+// beneficiaire = civilite SP nom SP "(" adresse ")"
+const BENEFICIAIRE = new RegExp(`^${CIVILITE} ${NOM} \\(${ADRESSE}\\)$`);
+
 module.exports = {
     SEMAINE_MAX,
-    lireNomFichier
+    lireNomFichier,
+    PRESTATION,
+    BENEFICIAIRE
 };

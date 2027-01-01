@@ -44,3 +44,24 @@ describe('verifier : nom de fichier et plage de semaines (ticket 2)', function (
         expect(verifier('S53_Dom_Alberti.pla').code).toBe(0);
     });
 });
+
+// Remplace la première intervention du modèle par la cellule donnée.
+function avecCellule(cellule) {
+    return MODELE.toString('utf8').replace(/Infirmière \([^)]*\)/, cellule);
+}
+
+describe('verifier : cellules domicile (ticket 6)', function () {
+    ['Infirmiere (123)', 'Infirmiere ()', 'Infirmiere (C.Gross)', 'Infirmiere  (C. Gross)'].forEach((cellule) => {
+        it(`refuse "${cellule}"`, function () {
+            const r = verifier('S20_Dom_Alberti.pla', avecCellule(cellule));
+            expect(r.sortie).toContain(`Cellule Dom invalide : "${cellule}"`);
+            expect(r.code).toBe(1);
+        });
+    });
+
+    ['Infirmière (C. Gross)', 'Repas(Sodoxa)', 'Ambulance (Ambi2000)'].forEach((cellule) => {
+        it(`accepte "${cellule}"`, function () {
+            expect(verifier('S20_Dom_Alberti.pla', avecCellule(cellule)).code).toBe(0);
+        });
+    });
+});
